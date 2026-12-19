@@ -1,10 +1,9 @@
+import curses
 
-from wonderwords import RandomWord
+def main(stdscr):
+    stdscr.addstr(0, 0, "hello world this is a test")
+    stdscr.move(1, 0)
+    stdscr.refresh()
+    stdscr.getch()
 
-
-text = ""
-while (len(text) < 65):
-    text += RandomWord().word()
-    text += " "
-    
-print(text)
+curses.wrapper(main)

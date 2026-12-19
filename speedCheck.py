@@ -27,23 +27,32 @@ class SpeedCheck:
         curses.init_pair(2, curses.COLOR_WHITE, curses.COLOR_BLACK) #right
         curses.init_pair(1, curses.COLOR_RED, curses.COLOR_BLACK) #wrong
         
+        stdscr.clear()
+        
         stdscr.addstr(0,0, self.showing, curses.color_pair(3))
         stdscr.addstr(1,0,"")
+        stdscr.scrollok(False)
+        # curses.curs_set(0)
+        
         stdscr.refresh()
         
         stdscr.timeout(100)
         while True:
-            input = stdscr.getch()
-            y, x = curses.getsyx()
-        
-            if (input != -1):
-                if (input == curses.KEY_BACKSPACE):
-                    self.userEntry = self.userEntry[:-1]
+            userInput = stdscr.getch()
+            y,x = curses.getsyx()
+            
+            if (userInput in (curses.KEY_BACKSPACE, 127, 8)):
+                self.userEntry = self.userEntry[:-1]
+                stdscr.delch(y, x)
                 
+            elif (userInput != -1 and (90 >= userInput >= 65 or 97 <= userInput <= 122 or userInput == 32)):
+                self.userEntry += chr(userInput)
+                
+                if (chr(userInput) == self.showing[len(self.userEntry) - 1]):
+                    stdscr.addstr(1, len(self.userEntry) - 1, chr(userInput), curses.color_pair(2))                    
                 else:
-                    self.userEntry += chr(input)
+                    stdscr.addstr(1, len(self.userEntry) - 1, chr(userInput), curses.color_pair(1))
+                    
                 
-                    if (chr(input) == self.showing[len(self.userEntry) - 1]):
-                        stdscr.addstr(1, x, chr(input), curses.color_pair(2))                    
-                    else:
-                        stdscr.addstr(1, x, chr(input), curses.color_pair(1))
+            stdscr.move(1, len(self.userEntry))
+            stdscr.refresh()
