@@ -7,7 +7,7 @@ class SpeedCheck:
     def __init__(self) -> None:
         self.showing = self.generateRandText()
         # self.toShow = self.generateRandText()
-        self.userEntry = ""
+        self.userEntry = []
         self.started = False
         self.startTime = time.time()
         self.endTime = time.time()
@@ -16,16 +16,13 @@ class SpeedCheck:
         curses.wrapper(self.displayText)
 
     
-    def generateRandText(self) -> str:
-        text = ""
-        while (len(text) < 65):
-            text += RandomWord().word()
-            text += " "
-        
-        text = text.replace("-", " ").strip()
+    def generateRandText(self) -> list[str]:
+        text = []
+        while (len(" ".join(text)) < 65):
+            text.append(RandomWord().word().strip().replace("-", ""))
             
         return text
-    
+            
     def displayText(self, stdscr) -> None:
         curses.start_color()
         curses.init_pair(3, 247, curses.COLOR_BLACK) #normal
@@ -34,48 +31,62 @@ class SpeedCheck:
         
         stdscr.clear()
         
-        stdscr.addstr(0,0, self.showing, curses.color_pair(3))
+        stdscr.addstr(0,0, " ".join(self.showing).strip(), curses.color_pair(3))
         stdscr.addstr(1,0,"")
         stdscr.scrollok(False)
         # curses.curs_set(0)
         
         stdscr.refresh()
         
-        stdscr.timeout(100)
         # while self.programLoop:
+        userEntryWord = ""
+        target = " ".join(self.showing)
         while True:
             userInput = stdscr.getch()
-            
+
             if (userInput in (curses.KEY_BACKSPACE, 127, 8)):
-                self.userEntry = self.userEntry[:-1]
-                stdscr.delch(1, len(self.userEntry))
-                
+                if (userEntryWord or self.userEntry):
+                    if (userEntryWord):
+                        userEntryWord = userEntryWord[:-1]
+                    else:
+                        userEntryWord = self.userEntry.pop()   # backspacing over a space
+
+                    col = len(" ".join(self.userEntry + [userEntryWord]))
+                    stdscr.delch(1, col)
+
             elif (userInput != -1 and (90 >= userInput >= 65 or 97 <= userInput <= 122 or userInput == 32)):
                 if (not self.started):
                     self.startTime = time.time()
                     self.started = True
-                
-                self.userEntry += chr(userInput)
-                
-                if (len(self.userEntry) == len(self.showing)):
+
+                if (not userInput == 32):
+                    userEntryWord += chr(userInput)
+                else:
+                    self.userEntry.append(userEntryWord)
+                    userEntryWord = ""
+
+                col = len(" ".join(self.userEntry + [userEntryWord])) - 1   # column of the char just typed
+
+                if ((len(self.showing) - 1 == len(self.userEntry) and userEntryWord == self.showing[-1]) or (len(self.showing) == len(self.userEntry))):
                     self.endTime = time.time()
                     self.programLoop = False
                     stdscr.addstr(2,0, f"WPM: {self.calculateWpm()}")
-                
-                if (chr(userInput) == self.showing[len(self.userEntry) - 1]):
-                    stdscr.addstr(1, len(self.userEntry) - 1, chr(userInput), curses.color_pair(2))                    
+
+                word = len(self.userEntry)
+                index = len(userEntryWord) - 1
+                if (userInput == 32 or (word < len(self.showing) and index < len(self.showing[word]) and chr(userInput) == self.showing[word][index])):
+                    stdscr.addstr(1, col, chr(userInput), curses.color_pair(2))
                 else:
-                    stdscr.addstr(1, len(self.userEntry) - 1, chr(userInput), curses.color_pair(1))
-                    
-                
-            stdscr.move(1, len(self.userEntry))
+                    stdscr.addstr(1, col, chr(userInput), curses.color_pair(1))
+
+            stdscr.move(1, len(" ".join(self.userEntry + [userEntryWord])))
             stdscr.refresh()
             
                 
         
     def calculateWpm(self) -> int:
         timeTaken = (self.endTime - self.startTime) / 60    # in mins i think
-        wordsTyped = len(self.showing) / 5
+        wordsTyped = len(" ".join(self.showing)) / 5
         
         return math.floor(wordsTyped / timeTaken)
         
