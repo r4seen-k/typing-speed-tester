@@ -4,7 +4,8 @@ from wonderwords import RandomWord
 import time
 import math
 class SpeedCheck:
-    def __init__(self) -> None:
+    def __init__(self, words) -> None:
+        self.words = words if words <= 200 else 20
         self.showing = self.generateRandText()
         # self.toShow = self.generateRandText()
         self.userEntry = []
@@ -18,7 +19,7 @@ class SpeedCheck:
     
     def generateRandText(self) -> list[str]:
         text = []
-        while (len(" ".join(text)) < 65):
+        while (len(text) <= self.words):
             text.append(RandomWord().word().strip().replace("-", ""))
             
         return text
@@ -32,16 +33,14 @@ class SpeedCheck:
         stdscr.clear()
         
         stdscr.addstr(0,0, " ".join(self.showing).strip(), curses.color_pair(3))
-        stdscr.addstr(1,0,"")
+        stdscr.addstr(2,0,"")
         stdscr.scrollok(False)
-        # curses.curs_set(0)
         
         stdscr.refresh()
         
-        # while self.programLoop:
         userEntryWord = ""
         target = " ".join(self.showing)
-        while True:
+        while self.programLoop:
             userInput = stdscr.getch()
 
             if (userInput in (curses.KEY_BACKSPACE, 127, 8)):
@@ -67,22 +66,24 @@ class SpeedCheck:
 
                 col = len(" ".join(self.userEntry + [userEntryWord])) - 1   # column of the char just typed
 
-                if ((len(self.showing) - 1 == len(self.userEntry) and userEntryWord == self.showing[-1]) or (len(self.showing) == len(self.userEntry))):
-                    self.endTime = time.time()
-                    self.programLoop = False
-                    stdscr.addstr(2,0, f"WPM: {self.calculateWpm()}")
-                    stdscr.addstr(3,0, f"Accuracy: {self.calculateAccuracy()}%")
-
                 word = len(self.userEntry)
                 index = len(userEntryWord) - 1
                 if (userInput == 32 or (word < len(self.showing) and index < len(self.showing[word]) and chr(userInput) == self.showing[word][index])):
-                    stdscr.addstr(1, col, chr(userInput), curses.color_pair(2))
+                    stdscr.addstr(2, col, chr(userInput), curses.color_pair(2))
                 else:
-                    stdscr.addstr(1, col, chr(userInput), curses.color_pair(1))
+                    stdscr.addstr(2, col, chr(userInput), curses.color_pair(1))
+                    
+                if ((len(self.showing) - 1 == len(self.userEntry) and userEntryWord == self.showing[-1]) or (len(self.showing) == len(self.userEntry))):
+                    self.endTime = time.time()
+                    self.programLoop = False
+                    self.userEntry.append(userEntryWord)
+                    stdscr.addstr(4,0, f"WPM: {self.calculateWpm()}")
+                    stdscr.addstr(5,0, f"Accuracy: {self.calculateAccuracy()}%")
 
-            stdscr.move(1, len(" ".join(self.userEntry + [userEntryWord])))
+            stdscr.move(2, len(" ".join(self.userEntry + [userEntryWord])))
             stdscr.refresh()
             
+        stdscr.getch()
                 
         
     def calculateWpm(self) -> int:
@@ -92,11 +93,13 @@ class SpeedCheck:
         return math.floor(wordsTyped / timeTaken)
         
     def calculateAccuracy(self) -> int:
-        wordsRight = 0
+        charsRightTotal = 0
         
         for index, word in enumerate(self.userEntry):
-            if (word == self.showing[index]):
-                wordsRight += 1
+            for index1, char in enumerate(word):
+                if (index1 < len(self.showing[index]) and char == self.showing[index][index1]):
+                    charsRightTotal += 1
+            
                 
-        return math.floor(wordsRight / len(self.showing) * 100)
+        return math.floor(charsRightTotal / len("".join(self.userEntry)) * 100)
         
