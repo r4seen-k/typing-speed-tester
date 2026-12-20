@@ -71,6 +71,7 @@ class SpeedCheck:
                     self.endTime = time.time()
                     self.programLoop = False
                     stdscr.addstr(2,0, f"WPM: {self.calculateWpm()}")
+                    stdscr.addstr(3,0, f"Accuracy: {self.calculateAccuracy()}%")
 
                 word = len(self.userEntry)
                 index = len(userEntryWord) - 1
@@ -90,4 +91,12 @@ class SpeedCheck:
         
         return math.floor(wordsTyped / timeTaken)
         
+    def calculateAccuracy(self) -> int:
+        wordsRight = 0
+        
+        for index, word in enumerate(self.userEntry):
+            if (word == self.showing[index]):
+                wordsRight += 1
+                
+        return math.floor(wordsRight / len(self.showing) * 100)
         
