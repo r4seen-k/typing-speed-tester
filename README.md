@@ -1,3 +1,4 @@
+
 # Typing Speed Checker
 
 ## What it is
@@ -75,3 +76,11 @@ project also gave me a way to save results and compare my performance over time.
 ## FYI
 
 Use command prompt instead of powershell because for some reason powershell shifts the viewport so the line you are typing on is at the top (thus hiding the line with the sentence you are copying)
+
+
+## Images
+
+<img width="300" height="178" alt="Screenshot 2026-12-21 153703" src="https://github.com/user-attachments/assets/5fdc5226-b786-4206-beaf-4d875701b3e8" />
+<img width="333" height="137" alt="Screenshot 2026-12-21 153654" src="https://github.com/user-attachments/assets/77451eb0-a8e3-413d-9014-5728d9cb58f0" />
+<img width="606" height="409" alt="Screenshot 2026-12-21 153726" src="https://github.com/user-attachments/assets/15deda5b-b1eb-4e03-97b4-6f2526ceaf01" />
+<img width="523" height="108" alt="Screenshot 2026-12-20 135954" src="https://github.com/user-attachments/assets/12814128-9dd2-4b7a-b8b9-2574d4227ce4" />
