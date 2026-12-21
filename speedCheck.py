@@ -3,9 +3,12 @@ import curses
 from wonderwords import RandomWord
 import time
 import math
+
+from speedCheckDb import SpeedCheckDb
+
 class SpeedCheck:
     def __init__(self, words) -> None:
-        self.words = words if words <= 200 else 20
+        self.words = words if  0 < words <= 200 else 20
         self.showing = self.generateRandText()
         # self.toShow = self.generateRandText()
         self.userEntry = []
@@ -14,12 +17,13 @@ class SpeedCheck:
         self.endTime = time.time()
         self.programLoop = True
         
-        curses.wrapper(self.displayText)
-
+        self.speedCheckDb = SpeedCheckDb()
+        
+        curses.wrapper(self.displayText)    
     
     def generateRandText(self) -> list[str]:
         text = []
-        while (len(text) <= self.words):
+        while (len(text) < self.words):
             text.append(RandomWord().word().strip().replace("-", ""))
             
         return text
@@ -51,7 +55,7 @@ class SpeedCheck:
                         userEntryWord = self.userEntry.pop()   # backspacing over a space
 
                     col = len(" ".join(self.userEntry + [userEntryWord]))
-                    stdscr.delch(1, col)
+                    stdscr.delch(2, col)
 
             elif (userInput != -1 and (90 >= userInput >= 65 or 97 <= userInput <= 122 or userInput == 32)):
                 if (not self.started):
@@ -77,20 +81,31 @@ class SpeedCheck:
                     self.endTime = time.time()
                     self.programLoop = False
                     self.userEntry.append(userEntryWord)
-                    stdscr.addstr(4,0, f"WPM: {self.calculateWpm()}")
-                    stdscr.addstr(5,0, f"Accuracy: {self.calculateAccuracy()}%")
+                    
+                    wpm = self.calculateWpm()
+                    accuracy = self.calculateAccuracy()
+                    
+                    stdscr.addstr(4,0, f"Raw WPM: {wpm[0]}")
+                    stdscr.addstr(5,0, f"Net WPM: {wpm[1]}")
+                    stdscr.addstr(6,0, f"Accuracy: {accuracy}%")
 
             stdscr.move(2, len(" ".join(self.userEntry + [userEntryWord])))
             stdscr.refresh()
-            
+        
+        self.speedCheckDb.create(self.words, wpm[0], wpm[1], accuracy)
+        self.speedCheckDb.disconnect()
         stdscr.getch()
-                
         
-    def calculateWpm(self) -> int:
+    def calculateWpm(self) -> tuple[int, int]:
         timeTaken = (self.endTime - self.startTime) / 60    # in mins i think
-        wordsTyped = len(" ".join(self.showing)) / 5
+        wordsTyped = len(" ".join(self.userEntry)) / 5
+        correctLettersTyped = 0
+        for index, word in enumerate(self.userEntry):
+            for index1, char in enumerate(word):
+                if (index1 < len(self.showing[index]) and char == self.showing[index][index1]):
+                    correctLettersTyped += 1 
         
-        return math.floor(wordsTyped / timeTaken)
+        return (math.floor(wordsTyped / timeTaken), math.floor((correctLettersTyped / 5) / timeTaken))
         
     def calculateAccuracy(self) -> int:
         charsRightTotal = 0
@@ -99,7 +114,8 @@ class SpeedCheck:
             for index1, char in enumerate(word):
                 if (index1 < len(self.showing[index]) and char == self.showing[index][index1]):
                     charsRightTotal += 1
-            
                 
         return math.floor(charsRightTotal / len("".join(self.userEntry)) * 100)
+
         
+        # fixed a minor issue in the raw wpm calculation (changed it to use user entry)
