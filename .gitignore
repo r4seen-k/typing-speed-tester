@@ -3,3 +3,4 @@ venv/
 __pycache__/
 SpeedCheckDb.sqlite
 test.py
+dist/

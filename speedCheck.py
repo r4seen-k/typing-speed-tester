@@ -7,8 +7,9 @@ import math
 from speedCheckDb import SpeedCheckDb
 
 class SpeedCheck:
-    def __init__(self, words) -> None:
-        self.words = words if  0 < words <= 200 else 20
+    def __init__(self, words, mode) -> None:
+        self.mode = mode
+        self.words = words if  0 < words <= 40 else 12
         self.showing = self.generateRandText()
         # self.toShow = self.generateRandText()
         self.userEntry = []
@@ -22,9 +23,14 @@ class SpeedCheck:
         curses.wrapper(self.displayText)    
     
     def generateRandText(self) -> list[str]:
+        modeValues = {"easy": (2, 5), "medium": (5, 8), "hard": (8, 20)}
+        
         text = []
         while (len(text) < self.words):
-            text.append(RandomWord().word().strip().replace("-", ""))
+            text.append(RandomWord().word(
+                word_min_length=modeValues[self.mode][0],
+                word_max_length=modeValues[self.mode][1]).strip().replace("-", "")
+            )
             
         return text
             
@@ -92,7 +98,13 @@ class SpeedCheck:
             stdscr.move(2, len(" ".join(self.userEntry + [userEntryWord])))
             stdscr.refresh()
         
-        self.speedCheckDb.create(self.words, wpm[0], wpm[1], accuracy)
+        oldMax = self.speedCheckDb.calculateStats()[0]        
+        self.speedCheckDb.create(self.words, wpm[0], wpm[1], accuracy, self.mode)  
+        
+        if (not isinstance(oldMax, int) or oldMax < wpm[1]):
+            stdscr.addstr(7, 0, "New Personal Best!")            
+            stdscr.refresh()
+        
         self.speedCheckDb.disconnect()
         stdscr.getch()
         
@@ -104,8 +116,10 @@ class SpeedCheck:
             for index1, char in enumerate(word):
                 if (index1 < len(self.showing[index]) and char == self.showing[index][index1]):
                     correctLettersTyped += 1 
+                    
+        correctLettersTyped += len(self.userEntry) - 1      # to account for the spaces
         
-        return (math.floor(wordsTyped / timeTaken), math.floor((correctLettersTyped / 5) / timeTaken))
+        return (round(wordsTyped / timeTaken), round((correctLettersTyped / 5) / timeTaken))
         
     def calculateAccuracy(self) -> int:
         charsRightTotal = 0
@@ -115,7 +129,8 @@ class SpeedCheck:
                 if (index1 < len(self.showing[index]) and char == self.showing[index][index1]):
                     charsRightTotal += 1
                 
-        return math.floor(charsRightTotal / len("".join(self.userEntry)) * 100)
+        return round(charsRightTotal / len("".join(self.userEntry)) * 100)
+    
 
-        
-        # fixed a minor issue in the raw wpm calculation (changed it to use user entry)
+
+    
