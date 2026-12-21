@@ -4,3 +4,6 @@ __pycache__/
 SpeedCheckDb.sqlite
 test.py
 dist/
+dist-new/
+build-new/
+build/
